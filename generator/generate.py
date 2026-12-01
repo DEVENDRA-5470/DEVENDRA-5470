@@ -626,6 +626,257 @@ def render_tech_stack() -> str:
     return "\n".join(o)
 
 
+# ---------------------------------------------------------------------------
+# Galaxy header renderer
+# ---------------------------------------------------------------------------
+
+# Override any of these from config.yml:
+#   header:
+#     name: Devendra Yadav
+#     roles: ["Senior DevOps & SRE Engineer", "Kubernetes · AWS · Terraform"]
+#     chips: ["AWS SA Professional", "Terraform Associate", "AZ-104"]
+DEFAULT_HEADER = {
+    "name": "Devendra Yadav",
+    "prompt": "whoami",
+    "roles": [
+        "Senior DevOps & SRE Engineer",
+        "Kubernetes · AWS · Terraform · CI/CD",
+        "Building infrastructure that stays up",
+    ],
+    "chips": ["AWS Solutions Architect Pro", "Terraform Associate", "Azure AZ-104"],
+}
+
+
+def _load_header() -> dict:
+    cfg = CONFIG.get("header") or {}
+    return {k: cfg.get(k, v) for k, v in DEFAULT_HEADER.items()}
+
+
+def render_galaxy_header() -> str:
+    hd = _load_header()
+    W, H = 900, 320
+    GX, GY = 690, 158           # galaxy centre
+    rng = random.Random(42)     # fixed seed -> identical output each run (clean git diffs)
+    o: list[str] = []
+    a = o.append
+
+    a(f"""<svg width="{W}" height="{H}" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg">
+<style>
+  .mono{{font-family:'Fira Code','JetBrains Mono',Consolas,monospace}}
+  .disp{{font-family:'Inter','Segoe UI','SF Pro Display',system-ui,-apple-system,sans-serif}}
+  .tw{{animation:tw 3s ease-in-out infinite}}
+  @keyframes tw{{0%,100%{{opacity:.2}}50%{{opacity:1}}}}
+  .neb1{{animation:nd1 26s ease-in-out infinite alternate}}
+  .neb2{{animation:nd2 32s ease-in-out infinite alternate}}
+  @keyframes nd1{{from{{transform:translate(0,0) scale(1)}}to{{transform:translate(60px,-14px) scale(1.08)}}}}
+  @keyframes nd2{{from{{transform:translate(0,0) scale(1)}}to{{transform:translate(-70px,16px) scale(1.1)}}}}
+  .core{{animation:core 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}
+  @keyframes core{{0%,100%{{transform:scale(1);opacity:.9}}50%{{transform:scale(1.18);opacity:1}}}}
+  .pulse{{animation:pl 2s ease-out infinite;transform-box:fill-box;transform-origin:center}}
+  @keyframes pl{{0%{{transform:scale(1);opacity:.8}}100%{{transform:scale(3);opacity:0}}}}
+  .blink{{animation:bl 1s steps(1) infinite}}
+  @keyframes bl{{50%{{opacity:0}}}}
+  @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+</style>
+<defs>
+  <linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#03060d"/><stop offset=".55" stop-color="{BG}"/><stop offset="1" stop-color="#0b0a1f"/>
+  </linearGradient>
+  <filter id="nebula" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.007 0.012" numOctaves="4" seed="8" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.22  0 0 0 0 0.55  0 0 0 0 0.95  0 0 0 1.6 -0.62"/>
+  </filter>
+  <filter id="nebula2" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.009 0.006" numOctaves="4" seed="21" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.3  0 0 0 0 0.95  0 0 0 1.5 -0.6"/>
+  </filter>
+  <radialGradient id="nmask1" cx=".72" cy=".45" r=".5"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <radialGradient id="nmask2" cx=".25" cy=".7" r=".45"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <mask id="m1"><rect width="{W}" height="{H}" fill="url(#nmask1)"/></mask>
+  <mask id="m2"><rect width="{W}" height="{H}" fill="url(#nmask2)"/></mask>
+  <radialGradient id="coreg"><stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#fff4d6"/><stop offset=".45" stop-color="#FBBF24" stop-opacity=".55"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></radialGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="{ACCENT_A}" stop-opacity=".28"/><stop offset=".6" stop-color="#7c3aed" stop-opacity=".10"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
+  <linearGradient id="nameg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="900" y2="0">
+    <stop offset="0" stop-color="{ACCENT_A}"/><stop offset=".3" stop-color="#E0F2FE"/><stop offset=".55" stop-color="{ACCENT_B}"/><stop offset=".8" stop-color="#C4B5FD"/><stop offset="1" stop-color="{ACCENT_A}"/>
+    <animateTransform attributeName="gradientTransform" type="translate" values="-450 0;450 0;-450 0" dur="10s" repeatCount="indefinite"/>
+  </linearGradient>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="shoot" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <linearGradient id="hframe" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="{ACCENT_A}"/><stop offset=".35" stop-color="{ACCENT_B}"/><stop offset=".7" stop-color="#C4B5FD"/><stop offset="1" stop-color="{ACCENT_A}"/>
+    <animate attributeName="x1" values="0;1;0" dur="8s" repeatCount="indefinite"/><animate attributeName="x2" values="1;2;1" dur="8s" repeatCount="indefinite"/>
+  </linearGradient>
+  <linearGradient id="scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{ACCENT_A}" stop-opacity="0"/><stop offset="1" stop-color="{ACCENT_A}" stop-opacity=".16"/></linearGradient>
+  <filter id="hglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="bigglow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="dotglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <clipPath id="hclip"><rect width="{W}" height="{H}" rx="16"/></clipPath>
+  <clipPath id="namereveal"><rect x="40" y="70" width="0" height="110">
+    <animate attributeName="width" from="0" to="560" dur="1.3s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.65 0 0.35 1"/></rect></clipPath>
+</defs>""")
+
+    # ---------------- background: deep space + noise nebulae ----------------
+    a(f'<g clip-path="url(#hclip)"><rect width="{W}" height="{H}" fill="url(#hbg)"/>')
+    a(f'<g class="neb1" style="transform-origin:{GX}px {GY}px"><rect width="{W}" height="{H}" filter="url(#nebula)" mask="url(#m1)" opacity=".75"/></g>')
+    a(f'<g class="neb2" style="transform-origin:220px 220px"><rect width="{W}" height="{H}" filter="url(#nebula2)" mask="url(#m2)" opacity=".55"/></g>')
+
+    # parallax starfield: 3 layers scrolling left at different speeds, tiled twice for a seamless loop
+    for layer, (n, rmin, rmax, op, dur) in enumerate([(70, .4, .7, .45, 140), (40, .6, 1.0, .7, 90), (16, 1.0, 1.5, .95, 55)]):
+        stars = []
+        for _ in range(n):
+            x, y = rng.uniform(0, W), rng.uniform(0, H)
+            r = rng.uniform(rmin, rmax)
+            col = rng.choice(["#ffffff", "#cfefff", "#e9d5ff", "#fef3c7"])
+            tw = f' class="tw" style="animation-delay:{rng.uniform(0,3):.2f}s;animation-duration:{rng.uniform(2,5):.1f}s"' if layer and rng.random() < .55 else ""
+            stars.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.2f}" fill="{col}"{tw}/>')
+        block = "".join(stars)
+        a(f'<g opacity="{op}"><g>{block}</g><g transform="translate({W},0)">{block}</g>'
+          f'<animateTransform attributeName="transform" type="translate" from="0 0" to="-{W} 0" dur="{dur}s" repeatCount="indefinite"/></g>')
+
+    # ---------------- spiral galaxy ----------------
+    a(f'<circle cx="{GX}" cy="{GY}" r="190" fill="url(#halo)"/>')
+    # tilted disc: scale Y so the rotating inner group reads as a 3-D disc seen at an angle
+    a(f'<g transform="translate({GX} {GY}) rotate(-18) scale(1 .42)">')
+    a('<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="90s" repeatCount="indefinite"/>')
+    arm_cols = [ACCENT_A, "#C4B5FD", ACCENT_B, "#93C5FD", "#F0ABFC"]
+    # soft glowing "ribbon" under each arm so the spiral reads clearly
+    for arm in range(3):
+        base = arm * 2 * math.pi / 3
+        pts = []
+        for k in range(60):
+            t = k / 59
+            ang, rad = base + t * 3.0 * math.pi, 12 + t * 150
+            pts.append(f"{rad*math.cos(ang):.1f},{rad*math.sin(ang):.1f}")
+        a(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{arm_cols[arm]}" stroke-width="16" stroke-linecap="round" opacity=".16" filter="url(#bigglow)"/>')
+        a(f'<polyline points="{" ".join(pts)}" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" opacity=".18" filter="url(#hglow)"/>')
+    dots = []
+    for arm in range(3):
+        base = arm * 2 * math.pi / 3
+        for k in range(170):
+            t = k / 170
+            ang = base + t * 3.0 * math.pi
+            rad = 12 + t * 150
+            jit = 2 + t * 9
+            x = rad * math.cos(ang) + rng.gauss(0, jit)
+            y = rad * math.sin(ang) + rng.gauss(0, jit)
+            col = rng.choice(["#fff7e0", "#fde68a", "#ffffff"]) if t < .16 else rng.choice(arm_cols)
+            r = max(.45, (1.8 - t * 1.2) * rng.uniform(.55, 1.15))
+            op = max(.3, 1 - t * .6) * rng.uniform(.65, 1)
+            dots.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.2f}" fill="{col}" opacity="{op:.2f}"/>')
+    for _ in range(120):   # diffuse dust between the arms
+        rad, ang = abs(rng.gauss(0, 60)), rng.uniform(0, 2 * math.pi)
+        dots.append(f'<circle cx="{rad*math.cos(ang):.1f}" cy="{rad*math.sin(ang):.1f}" r="{rng.uniform(.3,.7):.2f}" fill="#dbeafe" opacity="{rng.uniform(.12,.4):.2f}"/>')
+    a(f'<g filter="url(#dotglow)">{"".join(dots)}</g>')
+    a('</g></g>')
+    # bright core (outside the scaled group so it stays round)
+    a(f'<circle class="core" cx="{GX}" cy="{GY}" r="34" fill="url(#coreg)" opacity=".9"/>')
+    a(f'<circle cx="{GX}" cy="{GY}" r="5" fill="#fff" filter="url(#hglow)"/>')
+
+    # orbit rings with satellites (tilted the same way as the disc)
+    sats = [("k8s", ACCENT_A, 205, 16, 0), ("aws", "#FBBF24", 168, 22, 120), ("tf", "#C4B5FD", 232, 28, 240)]
+    for label, col, rx, dur, start in sats:
+        ry = rx * .42
+        path = (f"M{GX + rx*math.cos(math.radians(start)):.1f},{GY + ry*math.sin(math.radians(start)):.1f} ")
+        # build ellipse path starting at 'start' angle, then rotate whole thing -18deg
+        pts = []
+        for s in range(0, 361, 6):
+            th = math.radians(start + s)
+            pts.append((rx * math.cos(th), ry * math.sin(th)))
+        rot = math.radians(-18)
+        P = [(GX + px*math.cos(rot) - py*math.sin(rot), GY + px*math.sin(rot) + py*math.cos(rot)) for px, py in pts]
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in P) + " Z"
+        a(f'<path d="{d}" fill="none" stroke="{col}" stroke-opacity=".22" stroke-width="1" stroke-dasharray="3 5"/>')
+        a(f'<g><animateMotion path="{d}" dur="{dur}s" repeatCount="indefinite"/>'
+          f'<circle r="9" fill="{col}" opacity=".18" filter="url(#hglow)"/>'
+          f'<circle r="3.2" fill="{col}" filter="url(#hglow)"/>'
+          f'<text class="mono" x="7" y="-6" font-size="9.5" font-weight="700" fill="{col}">{label}</text></g>')
+
+    # shooting stars
+    for i, (sx, sy, beg) in enumerate([(120, 30, 2.0), (420, 10, 5.5), (300, 60, 9.0), (650, 20, 12.5)]):
+        a(f'<g opacity="0" transform="translate({sx},{sy}) rotate(28)">'
+          f'<rect x="-90" y="-0.75" width="90" height="1.5" rx=".75" fill="url(#shoot)"/><circle r="1.6" fill="#fff" filter="url(#hglow)"/>'
+          f'<animate attributeName="opacity" values="0;1;0" keyTimes="0;.15;1" dur="1.1s" begin="{beg}s;{beg+14}s;{beg+28}s;{beg+42}s"/>'
+          f'<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;260 0" dur="1.1s" begin="{beg}s;{beg+14}s;{beg+28}s;{beg+42}s"/></g>')
+
+    # radar-style scan line sweeping down
+    a(f'<rect x="0" y="-60" width="{W}" height="60" fill="url(#scan)"><animate attributeName="y" values="-60;{H}" dur="3.2s" begin="0.2s;hscan.end+7s" id="hscan"/></rect>')
+
+    # left-side readability vignette behind the text
+    a(f'<rect width="{W}" height="{H}" fill="url(#hbg)" opacity=".0"/>')
+    a('</g>')
+
+    # ---------------- frame ----------------
+    per = 2 * (W - 2 + H - 2)
+    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="none" stroke="{BORDER}"/>')
+    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="none" stroke="url(#hframe)" stroke-width="1.8" stroke-dasharray="220 {per-220}" filter="url(#hglow)"><animate attributeName="stroke-dashoffset" from="0" to="-{per}" dur="12s" repeatCount="indefinite"/></rect>')
+    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="none" stroke="url(#hframe)" stroke-width="1.6" stroke-dasharray="110 {per-110}" stroke-dashoffset="-{per//2}" opacity=".55"><animate attributeName="stroke-dashoffset" from="-{per//2}" to="-{per + per//2}" dur="12s" repeatCount="indefinite"/></rect>')
+    # HUD corner brackets
+    for cx_, cy_, sx_, sy_ in [(16, 16, 1, 1), (W-16, 16, -1, 1), (16, H-16, 1, -1), (W-16, H-16, -1, -1)]:
+        a(f'<path d="M{cx_},{cy_+14*sy_} V{cy_} H{cx_+14*sx_}" fill="none" stroke="{ACCENT_A}" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>')
+
+    # ---------------- text ----------------
+    name = html.escape(hd["name"])
+    # prompt line
+    a(f'<g class="mono" opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".4s" begin="0.1s" fill="freeze"/>'
+      f'<text x="56" y="78" font-size="14"><tspan fill="{ACCENT_B}" font-weight="700">❯ </tspan><tspan fill="#64748b">{html.escape(hd["prompt"])}</tspan></text></g>')
+
+    # name: glow layer + gradient fill + clip reveal + shine sweep + periodic RGB-split glitch
+    a('<g clip-path="url(#namereveal)">')
+    a(f'<text class="disp" x="54" y="140" font-size="60" font-weight="800" letter-spacing="-1.5" fill="{ACCENT_A}" opacity=".45" filter="url(#bigglow)">{name}</text>')
+    for dx, col in [(-3, "#22d3ee"), (3, "#f472b6")]:
+        a(f'<text class="disp" x="{54+dx}" y="140" font-size="60" font-weight="800" letter-spacing="-1.5" fill="{col}" opacity="0" style="mix-blend-mode:screen">{name}'
+          f'<animate attributeName="opacity" values="0;.85;0;.6;0" keyTimes="0;.2;.45;.6;1" dur=".45s" begin="1.6s;6.6s;11.6s;16.6s;21.6s;26.6s"/></text>')
+    a(f'<text class="disp" x="54" y="140" font-size="60" font-weight="800" letter-spacing="-1.5" fill="url(#nameg)">{name}</text>')
+    a(f'<rect x="-120" y="84" width="90" height="70" fill="url(#shine)" opacity=".35" transform="skewX(-20)">'
+      f'<animate attributeName="x" values="-120;700" dur="1.4s" begin="1.9s;shn.end+5s" id="shn"/></rect>')
+    a('</g>')
+    # reveal edge spark following the clip
+    a(f'<rect x="40" y="84" width="2" height="70" fill="{ACCENT_A}" filter="url(#hglow)" opacity="0">'
+      f'<animate attributeName="x" from="40" to="600" dur="1.3s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.65 0 0.35 1"/>'
+      f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="1.3s" begin="0.5s" fill="freeze"/></rect>')
+
+    # underline that draws itself (no filter: a 0-height bbox would clip a filter to nothing)
+    a(f'<line x1="56" y1="158" x2="56" y2="158" stroke="{ACCENT_A}" stroke-width="2" stroke-linecap="round">'
+      f'<animate attributeName="x2" from="56" to="236" dur=".9s" begin="1.7s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/></line>')
+
+    # rotating typewriter roles
+    roles = hd["roles"]
+    FS, CW_ = 17, 17 * .6
+    cycle = 3.6 * len(roles)
+    for i, role in enumerate(roles):
+        tw = len(role) * CW_ + 4
+        beg = 2.0 + i * 3.6
+        kt = f"0;{1.0/cycle:.4f};{3.0/cycle:.4f};{3.5/cycle:.4f};1"
+        a(f'<clipPath id="role{i}"><rect x="56" y="176" height="26" width="0">'
+          f'<animate attributeName="width" values="0;{tw:.0f};{tw:.0f};0;0" keyTimes="{kt}" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/></rect></clipPath>')
+        a(f'<text class="mono" x="56" y="195" font-size="{FS}" fill="#e2e8f0" clip-path="url(#role{i})">{html.escape(role)}</text>')
+        a(f'<rect x="56" y="180" width="9" height="19" fill="{ACCENT_A}" opacity="0">'
+          f'<animate attributeName="x" values="56;{56+tw:.0f};{56+tw:.0f};56;56" keyTimes="{kt}" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/>'
+          f'<animate attributeName="opacity" values="1;1;1;1;0" keyTimes="0;{1.0/cycle:.4f};{3.0/cycle:.4f};{3.5/cycle:.4f};{3.55/cycle:.4f}" calcMode="discrete" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/></rect>')
+
+    # credential chips
+    cx_ = 56
+    for i, chip in enumerate(hd["chips"]):
+        w = len(chip) * 6.9 + 34
+        d = 2.2 + i * .15
+        col = [ACCENT_A, "#C4B5FD", ACCENT_B, "#FBBF24"][i % 4]
+        a(f'<g class="mono" opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".4s" begin="{d:.2f}s" fill="freeze"/>'
+          f'<animateTransform attributeName="transform" type="translate" from="0 10" to="0 0" dur=".5s" begin="{d:.2f}s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/>'
+          f'<rect x="{cx_}" y="226" width="{w:.0f}" height="26" rx="13" fill="{_mix(col, BG, .14)}" stroke="{_mix(col, BG, .5)}">'
+          f'<animate attributeName="stroke" values="{_mix(col, BG, .5)};{col};{_mix(col, BG, .5)}" dur="4s" begin="{d+1+i*.6:.2f}s" repeatCount="indefinite"/></rect>'
+          f'<path d="M{cx_+12},{239} l3,3 l6,-7" fill="none" stroke="{col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+          f'<text x="{cx_+26}" y="243" font-size="11" fill="{col}">{html.escape(chip)}</text></g>')
+        cx_ += w + 8
+
+    # status bar
+    a(f'<g class="mono" opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".6s" begin="2.8s" fill="freeze"/>'
+      f'<circle class="pulse" cx="62" cy="281" r="3.2" fill="{ACCENT_B}"/><circle cx="62" cy="281" r="3.2" fill="{ACCENT_B}" filter="url(#hglow)"/>'
+      f'<text x="74" y="285" font-size="11" fill="#64748b"><tspan fill="{ACCENT_B}">online</tspan>  ·  IST (UTC+5:30)  ·  Faridabad, India</text></g>')
+
+    a("</svg>")
+    return "\n".join(o)
+
+
 def render_languages(stats: dict) -> str:
     rows = []
     y = 55
@@ -667,7 +918,10 @@ def main():
     with open(os.path.join(OUT_DIR, "tech-stack.svg"), "w", encoding="utf-8") as f:
         f.write(render_tech_stack())
 
-    print("Generated stats-card.svg, languages.svg and tech-stack.svg with live data:")
+    with open(os.path.join(OUT_DIR, "galaxy-header.svg"), "w", encoding="utf-8") as f:
+        f.write(render_galaxy_header())
+
+    print("Generated stats-card.svg, languages.svg, tech-stack.svg and galaxy-header.svg with live data:")
     print(stats)
 
 
