@@ -679,8 +679,8 @@ def _ellipse_path(cx: float, cy: float, rx: float, ry: float, tilt_deg: float, s
 
 def render_galaxy_header() -> str:
     hd = _load_header()
-    W, H = 900, 480
-    GX, GY = 680, 200            # galaxy centre
+    W, H = 900, 600
+    GX, GY = 712, 250            # galaxy centre
     TILT, SQ = -10, .38          # disc tilt (deg) and vertical squash (fake 3-D)
     rng = random.Random(42)      # fixed seed -> identical output each run (clean git diffs)
     EASE = 'calcMode="spline" keySplines="0.45 0 0.2 1"'        # smooth ease-in-out
@@ -746,12 +746,12 @@ def render_galaxy_header() -> str:
   <filter id="bigglow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
   <filter id="dotglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <clipPath id="hclip"><rect width="{W}" height="{H}" rx="18"/></clipPath>
-  <clipPath id="reveal1"><rect x="40" y="96" width="0" height="100">
-    <animate attributeName="width" from="0" to="420" dur="1.4s" begin="{T_NAME1}s" fill="freeze" {EASE}/></rect></clipPath>
-  <clipPath id="reveal2"><rect x="40" y="196" width="0" height="100">
-    <animate attributeName="width" from="0" to="420" dur="1.4s" begin="{T_NAME2}s" fill="freeze" {EASE}/></rect></clipPath>
-  <clipPath id="promptclip"><rect x="56" y="80" width="0" height="24">
-    <animate attributeName="width" from="0" to="110" dur=".8s" begin="{T_PROMPT}s" fill="freeze" calcMode="discrete" values="0;30;45;55;65;75;85;95;110" keyTimes="0;.12;.24;.36;.48;.6;.72;.84;.96"/></rect></clipPath>""")
+  <clipPath id="reveal1"><rect x="40" y="118" width="0" height="125">
+    <animate attributeName="width" from="0" to="440" dur="1.4s" begin="{T_NAME1}s" fill="freeze" {EASE}/></rect></clipPath>
+  <clipPath id="reveal2"><rect x="40" y="243" width="0" height="125">
+    <animate attributeName="width" from="0" to="440" dur="1.4s" begin="{T_NAME2}s" fill="freeze" {EASE}/></rect></clipPath>
+  <clipPath id="promptclip"><rect x="58" y="94" width="0" height="30">
+    <animate attributeName="width" from="0" to="130" dur=".8s" begin="{T_PROMPT}s" fill="freeze" calcMode="discrete" values="0;36;54;66;78;90;102;114;130" keyTimes="0;.12;.24;.36;.48;.6;.72;.84;.96"/></rect></clipPath>""")
     for k, col in enumerate(["#ffffff", "#7DFAFF", "#C4B5FD", "#FDE68A"]):
         a(f'<linearGradient id="shoot{k}" x1="0" x2="1"><stop offset="0" stop-color="{col}" stop-opacity="0"/><stop offset="1" stop-color="{col}"/></linearGradient>')
     a("</defs>")
@@ -800,15 +800,15 @@ def render_galaxy_header() -> str:
       f'<animate attributeName="opacity" from="0" to="1" dur="1.6s" begin="{T_GALAXY}s" fill="freeze" {EASE}/>'
       f'<animateTransform attributeName="transform" type="scale" from=".15" to="1" dur="2.6s" begin="{T_GALAXY}s" fill="freeze" {EASE_OUT}/>'
       f'<g transform="translate({-GX} {-GY})">')
-    a(f'<circle cx="{GX}" cy="{GY}" r="230" fill="url(#halo)"/>')
+    a(f'<circle cx="{GX}" cy="{GY}" r="285" fill="url(#halo)"/>')
     a(f'<g transform="translate({GX} {GY}) rotate({TILT}) scale(1 {SQ})">')
     a('<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="140s" repeatCount="indefinite"/>')
     arm_cols = [ACCENT_A, "#C4B5FD", ACCENT_B, "#93C5FD", "#F0ABFC"]
-    R = 138
+    R = 165
     for arm in range(3):
         base = arm * 2 * math.pi / 3
         pts = [f"{(12 + t/59*R)*math.cos(base + t/59*3*math.pi):.1f},{(12 + t/59*R)*math.sin(base + t/59*3*math.pi):.1f}" for t in range(60)]
-        a(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{arm_cols[arm]}" stroke-width="16" stroke-linecap="round" opacity=".16" filter="url(#bigglow)"/>')
+        a(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{arm_cols[arm]}" stroke-width="19" stroke-linecap="round" opacity=".16" filter="url(#bigglow)"/>')
         a(f'<polyline points="{" ".join(pts)}" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" opacity=".18" filter="url(#hglow)"/>')
     dots = []
     for arm in range(3):
@@ -827,17 +827,17 @@ def render_galaxy_header() -> str:
         dots.append(f'<circle cx="{rad*math.cos(ang):.1f}" cy="{rad*math.sin(ang):.1f}" r="{rng.uniform(.3,.7):.2f}" fill="#dbeafe" opacity="{rng.uniform(.12,.4):.2f}"/>')
     a(f'<g filter="url(#dotglow)">{"".join(dots)}</g>')
     a('</g></g>')
-    a(f'<circle class="core" cx="{GX}" cy="{GY}" r="32" fill="url(#coreg)" opacity=".9"/>')
-    a(f'<circle cx="{GX}" cy="{GY}" r="5" fill="#fff" filter="url(#hglow)"/>')
+    a(f'<circle class="core" cx="{GX}" cy="{GY}" r="40" fill="url(#coreg)" opacity=".9"/>')
+    a(f'<circle cx="{GX}" cy="{GY}" r="6" fill="#fff" filter="url(#hglow)"/>')
     a('</g></g></g>')
     # one-time core flare as the galaxy "ignites"
     a(f'<circle cx="{GX}" cy="{GY}" r="0" fill="url(#flare)" opacity="0">'
-      f'<animate attributeName="r" values="0;110;160" keyTimes="0;.35;1" dur="1.8s" begin="{T_GALAXY+0.4:.1f}s" fill="freeze"/>'
+      f'<animate attributeName="r" values="0;135;195" keyTimes="0;.35;1" dur="1.8s" begin="{T_GALAXY+0.4:.1f}s" fill="freeze"/>'
       f'<animate attributeName="opacity" values="0;.9;0" keyTimes="0;.3;1" dur="1.8s" begin="{T_GALAXY+0.4:.1f}s" fill="freeze"/></circle>')
 
     # ================= 3. orbit rings + every tool, ring by ring =================
     tools = _orbit_tools(hd)
-    rings = [(152, 70, 1), (205, 92, -1), (256, 118, 1), (305, 146, -1)]   # (rx, seconds per orbit, direction)
+    rings = [(178, 70, 1), (240, 92, -1), (296, 118, 1), (342, 146, -1)]   # (rx, seconds per orbit, direction)
     RSQ = .44
     perim = [math.pi * (3 * (rx + rx*RSQ) - math.sqrt((3*rx + rx*RSQ) * (rx + 3*rx*RSQ))) for rx, *_ in rings]
     total = sum(perim)
@@ -872,7 +872,7 @@ def render_galaxy_header() -> str:
         motion_dir = ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' if direction < 0 else ""
         for j in range(n):
             label, col = tools[idx]; idx += 1
-            lw = len(label) * 5.9 + 16
+            lw = len(label) * 6.6 + 18
             offset = -dur * j / n
             timing = f'dur="{dur}s" begin="{offset:.2f}s" repeatCount="indefinite"'
             t_in = t_ring + 0.3 + j * 0.07
@@ -880,12 +880,12 @@ def render_galaxy_header() -> str:
               f'<g class="mono"><animateMotion path="{path}" {timing}{motion_dir}/>'
               f'<animate attributeName="opacity" values="{op_vals}" keyTimes="{kts}" {timing}/>'
               f'<g><animateTransform attributeName="transform" type="scale" values="{sc_vals}" keyTimes="{kts}" {timing}/>'
-              f'<rect x="{-lw/2:.1f}" y="-9" width="{lw:.1f}" height="18" rx="9" fill="{_mix(col, BG, .18)}" fill-opacity=".92" stroke="{_mix(col, BG, .65)}" stroke-width=".9"/>'
-              f'<circle cx="{-lw/2+8:.1f}" cy="0" r="2.2" fill="{col}" filter="url(#hglow)"/>'
-              f'<text x="{-lw/2+13:.1f}" y="3.4" font-size="9.5" fill="#e2e8f0">{html.escape(label)}</text></g></g></g>')
+              f'<rect x="{-lw/2:.1f}" y="-10.5" width="{lw:.1f}" height="21" rx="10.5" fill="{_mix(col, BG, .18)}" fill-opacity=".92" stroke="{_mix(col, BG, .65)}" stroke-width=".9"/>'
+              f'<circle cx="{-lw/2+9:.1f}" cy="0" r="2.5" fill="{col}" filter="url(#hglow)"/>'
+              f'<text x="{-lw/2+15:.1f}" y="3.8" font-size="10.8" fill="#e2e8f0">{html.escape(label)}</text></g></g></g>')
 
     # slow radar-style scan line (ambient)
-    a(f'<rect x="0" y="-70" width="{W}" height="70" fill="url(#scan)"><animate id="hscan" attributeName="y" values="-70;{H}" dur="4.5s" begin="{T_FX}s;hscan.end+10s" calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.55 1"/></rect>')
+    a(f'<rect x="0" y="-90" width="{W}" height="90" fill="url(#scan)"><animate id="hscan" attributeName="y" values="-90;{H}" dur="4.5s" begin="{T_FX}s;hscan.end+10s" calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.55 1"/></rect>')
     a('</g>')
 
     # ================= frame =================
@@ -894,8 +894,8 @@ def render_galaxy_header() -> str:
     a(f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" dur="1.5s" begin="{T_BG+0.3}s" fill="freeze"/>'
       f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="18" fill="none" stroke="url(#hframe)" stroke-width="1.8" stroke-dasharray="240 {per-240}" filter="url(#hglow)"><animate attributeName="stroke-dashoffset" from="0" to="-{per}" dur="18s" repeatCount="indefinite"/></rect>'
       f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="18" fill="none" stroke="url(#hframe)" stroke-width="1.6" stroke-dasharray="120 {per-120}" stroke-dashoffset="-{per//2}" opacity=".55"><animate attributeName="stroke-dashoffset" from="-{per//2}" to="-{per + per//2}" dur="18s" repeatCount="indefinite"/></rect></g>')
-    for ci, (cx_, cy_, sx_, sy_) in enumerate([(16, 16, 1, 1), (W-16, 16, -1, 1), (16, H-16, 1, -1), (W-16, H-16, -1, -1)]):
-        a(f'<path d="M{cx_},{cy_+16*sy_} V{cy_} H{cx_+16*sx_}" fill="none" stroke="{ACCENT_A}" stroke-width="1.6" stroke-linecap="round" opacity="0">'
+    for ci, (cx_, cy_, sx_, sy_) in enumerate([(18, 18, 1, 1), (W-18, 18, -1, 1), (18, H-18, 1, -1), (W-18, H-18, -1, -1)]):
+        a(f'<path d="M{cx_},{cy_+20*sy_} V{cy_} H{cx_+20*sx_}" fill="none" stroke="{ACCENT_A}" stroke-width="1.8" stroke-linecap="round" opacity="0">'
           f'<animate attributeName="opacity" from="0" to=".7" dur=".6s" begin="{0.2 + ci*0.12:.2f}s" fill="freeze"/></path>')
 
     # ================= 4. text column, in sequence =================
@@ -903,34 +903,34 @@ def render_galaxy_header() -> str:
     line1 = html.escape(parts[0]); line2 = html.escape(parts[1]) if len(parts) > 1 else ""
 
     # prompt: "❯ whoami" types itself
-    a(f'<g class="mono" clip-path="url(#promptclip)"><text x="58" y="98" font-size="15">'
+    a(f'<g class="mono" clip-path="url(#promptclip)"><text x="60" y="116" font-size="18">'
       f'<tspan fill="{ACCENT_B}" font-weight="700">❯ </tspan><tspan fill="#64748b">{html.escape(hd["prompt"])}</tspan></text></g>')
 
     # name lines: soft glow + gradient fill, wiped in one line after the other with a glowing edge
-    for ty, txt, clip, t0 in ((180, line1, "reveal1", T_NAME1), (268, line2, "reveal2", T_NAME2)):
+    for ty, txt, clip, t0 in ((222, line1, "reveal1", T_NAME1), (332, line2, "reveal2", T_NAME2)):
         if not txt:
             continue
         a(f'<g clip-path="url(#{clip})">')
-        a(f'<text class="disp" x="54" y="{ty}" font-size="88" font-weight="800" letter-spacing="-2.5" fill="{ACCENT_A}" opacity=".4" filter="url(#bigglow)">{txt}</text>')
+        a(f'<text class="disp" x="54" y="{ty}" font-size="108" font-weight="800" letter-spacing="-3" fill="{ACCENT_A}" opacity=".4" filter="url(#bigglow)">{txt}</text>')
         for dx, col in [(-3, "#22d3ee"), (3, "#f472b6")]:   # gentle RGB-split glitch, every 12 s
-            a(f'<text class="disp" x="{54+dx}" y="{ty}" font-size="88" font-weight="800" letter-spacing="-2.5" fill="{col}" opacity="0" style="mix-blend-mode:screen">{txt}'
+            a(f'<text class="disp" x="{54+dx}" y="{ty}" font-size="108" font-weight="800" letter-spacing="-3" fill="{col}" opacity="0" style="mix-blend-mode:screen">{txt}'
               f'<animate attributeName="opacity" values="0;.5;0;.3;0" keyTimes="0;.2;.45;.6;1" dur=".6s" begin="{T_FX+1:.1f}s;{T_FX+13:.1f}s;{T_FX+25:.1f}s;{T_FX+37:.1f}s;{T_FX+49:.1f}s"/></text>')
-        a(f'<text class="disp" x="54" y="{ty}" font-size="88" font-weight="800" letter-spacing="-2.5" fill="url(#nameg)">{txt}</text>')
+        a(f'<text class="disp" x="54" y="{ty}" font-size="108" font-weight="800" letter-spacing="-3" fill="url(#nameg)">{txt}</text>')
         a('</g>')
-        a(f'<rect x="40" y="{ty-70}" width="2.5" height="84" fill="{ACCENT_A}" filter="url(#hglow)" opacity="0">'
-          f'<animate attributeName="x" from="40" to="460" dur="1.4s" begin="{t0}s" fill="freeze" {EASE}/>'
+        a(f'<rect x="40" y="{ty-88}" width="3" height="104" fill="{ACCENT_A}" filter="url(#hglow)" opacity="0">'
+          f'<animate attributeName="x" from="40" to="400" dur="1.4s" begin="{t0}s" fill="freeze" {EASE}/>'
           f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.8;1" dur="1.4s" begin="{t0}s" fill="freeze"/></rect>')
     # slow shine sweep across the name every 9 s
-    a(f'<g clip-path="url(#hclip)"><rect x="-160" y="100" width="120" height="190" fill="url(#shine)" opacity=".22" transform="skewX(-20)">'
-      f'<animate id="shn" attributeName="x" values="-160;600" dur="2.2s" begin="{T_FX}s;shn.end+9s" calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.55 1"/></rect></g>')
+    a(f'<g clip-path="url(#hclip)"><rect x="-180" y="120" width="140" height="240" fill="url(#shine)" opacity=".22" transform="skewX(-20)">'
+      f'<animate id="shn" attributeName="x" values="-180;620" dur="2.2s" begin="{T_FX}s;shn.end+9s" calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.55 1"/></rect></g>')
 
     # underline draws itself (no filter: a 0-height bbox would clip a filter to nothing)
-    a(f'<line x1="58" y1="296" x2="58" y2="296" stroke="{ACCENT_A}" stroke-width="2.5" stroke-linecap="round">'
-      f'<animate attributeName="x2" from="58" to="268" dur="1.1s" begin="{T_UNDER}s" fill="freeze" {EASE_OUT}/></line>')
+    a(f'<line x1="60" y1="366" x2="60" y2="366" stroke="{ACCENT_A}" stroke-width="3" stroke-linecap="round">'
+      f'<animate attributeName="x2" from="60" to="320" dur="1.1s" begin="{T_UNDER}s" fill="freeze" {EASE_OUT}/></line>')
 
     # rotating typewriter roles: type 1.6 s, hold 2.6 s, erase 0.6 s
     roles = hd["roles"]
-    FS, CW_ = 16, 16 * .6
+    FS, CW_ = 20, 20 * .6
     per_role = 5.0
     cycle = per_role * len(roles)
     k1, k2, k3, k4 = 1.6 / cycle, 4.2 / cycle, 4.8 / cycle, 4.85 / cycle
@@ -938,32 +938,32 @@ def render_galaxy_header() -> str:
     for i, role in enumerate(roles):
         tw = len(role) * CW_ + 4
         beg = T_ROLES + i * per_role
-        a(f'<clipPath id="role{i}"><rect x="58" y="312" height="26" width="0">'
+        a(f'<clipPath id="role{i}"><rect x="60" y="386" height="32" width="0">'
           f'<animate attributeName="width" values="0;{tw:.0f};{tw:.0f};0;0" keyTimes="{kt}" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/></rect></clipPath>')
-        a(f'<text class="mono" x="58" y="331" font-size="{FS}" fill="#e2e8f0" clip-path="url(#role{i})">{html.escape(role)}</text>')
-        a(f'<rect x="58" y="316" width="9" height="19" fill="{ACCENT_A}" opacity="0">'
-          f'<animate attributeName="x" values="58;{58+tw:.0f};{58+tw:.0f};58;58" keyTimes="{kt}" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/>'
+        a(f'<text class="mono" x="60" y="410" font-size="{FS}" fill="#e2e8f0" clip-path="url(#role{i})">{html.escape(role)}</text>')
+        a(f'<rect x="60" y="391" width="11" height="24" fill="{ACCENT_A}" opacity="0">'
+          f'<animate attributeName="x" values="60;{60+tw:.0f};{60+tw:.0f};60;60" keyTimes="{kt}" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/>'
           f'<animate attributeName="opacity" values="1;1;1;1;0" keyTimes="0;{k1:.4f};{k2:.4f};{k3:.4f};{k4:.4f}" calcMode="discrete" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/></rect>')
 
     # credential chips, one after another
-    cx_ = 58
+    cx_ = 60
     for i, chip in enumerate(hd["chips"]):
-        w = len(chip) * 7.2 + 38
+        w = len(chip) * 8.2 + 44
         d = T_CHIPS + i * .38
         col = [ACCENT_A, "#C4B5FD", ACCENT_B, "#FBBF24"][i % 4]
         a(f'<g class="mono" opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".7s" begin="{d:.2f}s" fill="freeze" {EASE}/>'
           f'<animateTransform attributeName="transform" type="translate" from="0 14" to="0 0" dur=".9s" begin="{d:.2f}s" fill="freeze" {EASE_OUT}/>'
-          f'<rect x="{cx_}" y="388" width="{w:.0f}" height="30" rx="15" fill="{_mix(col, BG, .16)}" stroke="{_mix(col, BG, .5)}">'
+          f'<rect x="{cx_}" y="474" width="{w:.0f}" height="36" rx="18" fill="{_mix(col, BG, .16)}" stroke="{_mix(col, BG, .5)}">'
           f'<animate attributeName="stroke" values="{_mix(col, BG, .5)};{col};{_mix(col, BG, .5)}" dur="6s" begin="{T_FX+i*.8:.2f}s" repeatCount="indefinite"/></rect>'
-          f'<path d="M{cx_+13},403 l3.5,3.5 l7,-8" fill="none" stroke="{col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="16" stroke-dashoffset="16">'
+          f'<path d="M{cx_+15},492 l4,4 l8,-9" fill="none" stroke="{col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="16" stroke-dashoffset="16">'
           f'<animate attributeName="stroke-dashoffset" from="16" to="0" dur=".5s" begin="{d+.35:.2f}s" fill="freeze" {EASE_OUT}/></path>'
-          f'<text x="{cx_+29}" y="407.5" font-size="12" fill="{col}">{html.escape(chip)}</text></g>')
-        cx_ += w + 10
+          f'<text x="{cx_+33}" y="497" font-size="13.5" fill="{col}">{html.escape(chip)}</text></g>')
+        cx_ += w + 12
 
     # status bar
     a(f'<g class="mono" opacity="0"><animate attributeName="opacity" from="0" to="1" dur="1s" begin="{T_STATUS}s" fill="freeze" {EASE}/>'
-      f'<circle class="pulse" cx="64" cy="449" r="3.4" fill="{ACCENT_B}"/><circle cx="64" cy="449" r="3.4" fill="{ACCENT_B}" filter="url(#hglow)"/>'
-      f'<text x="77" y="453" font-size="12" fill="#64748b"><tspan fill="{ACCENT_B}">online</tspan>  ·  IST (UTC+5:30)  ·  {html.escape(hd["location"])}  ·  {len(tools)} tools in orbit</text></g>')
+      f'<circle class="pulse" cx="66" cy="557" r="4" fill="{ACCENT_B}"/><circle cx="66" cy="557" r="4" fill="{ACCENT_B}" filter="url(#hglow)"/>'
+      f'<text x="81" y="562" font-size="14" fill="#64748b"><tspan fill="{ACCENT_B}">online</tspan>  ·  IST (UTC+5:30)  ·  {html.escape(hd["location"])}  ·  {len(tools)} tools in orbit</text></g>')
 
     a("</svg>")
     return "\n".join(o)
