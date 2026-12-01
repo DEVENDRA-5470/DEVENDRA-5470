@@ -644,6 +644,7 @@ DEFAULT_HEADER = {
         "Building infrastructure that stays up",
     ],
     "chips": ["AWS Solutions Architect Pro", "Terraform Associate", "Azure AZ-104"],
+    "orbit_tools": None,   # list of tools for the galaxy rings; None = every tool in the stack card
 }
 
 
@@ -652,11 +653,35 @@ def _load_header() -> dict:
     return {k: cfg.get(k, v) for k, v in DEFAULT_HEADER.items()}
 
 
+def _orbit_tools(hd: dict) -> list[tuple[str, str]]:
+    """(tool, colour) pairs for the galaxy rings: config header.orbit_tools, else every tool in the stack."""
+    if hd.get("orbit_tools"):
+        return [(t, ACCENT_A) for t in hd["orbit_tools"]]
+    seen, out = set(), []
+    for _, color, items in _load_stack():
+        for it in items:
+            if it.lower() not in seen:
+                seen.add(it.lower())
+                out.append((it, color))
+    return out
+
+
+def _ellipse_path(cx: float, cy: float, rx: float, ry: float, tilt_deg: float, steps: int = 72) -> str:
+    rot = math.radians(tilt_deg)
+    pts = []
+    for s in range(steps + 1):
+        th = 2 * math.pi * s / steps
+        px, py = rx * math.cos(th), ry * math.sin(th)
+        pts.append((cx + px * math.cos(rot) - py * math.sin(rot), cy + px * math.sin(rot) + py * math.cos(rot)))
+    return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+
+
 def render_galaxy_header() -> str:
     hd = _load_header()
-    W, H = 900, 320
-    GX, GY = 690, 158           # galaxy centre
-    rng = random.Random(42)     # fixed seed -> identical output each run (clean git diffs)
+    W, H = 900, 480
+    GX, GY = 680, 200            # galaxy centre
+    TILT, SQ = -10, .38          # disc tilt (deg) and vertical squash (fake 3-D)
+    rng = random.Random(42)      # fixed seed -> identical output each run (clean git diffs)
     o: list[str] = []
     a = o.append
 
@@ -671,11 +696,9 @@ def render_galaxy_header() -> str:
   @keyframes nd1{{from{{transform:translate(0,0) scale(1)}}to{{transform:translate(60px,-14px) scale(1.08)}}}}
   @keyframes nd2{{from{{transform:translate(0,0) scale(1)}}to{{transform:translate(-70px,16px) scale(1.1)}}}}
   .core{{animation:core 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}
-  @keyframes core{{0%,100%{{transform:scale(1);opacity:.9}}50%{{transform:scale(1.18);opacity:1}}}}
+  @keyframes core{{0%,100%{{transform:scale(1);opacity:.9}}50%{{transform:scale(1.2);opacity:1}}}}
   .pulse{{animation:pl 2s ease-out infinite;transform-box:fill-box;transform-origin:center}}
   @keyframes pl{{0%{{transform:scale(1);opacity:.8}}100%{{transform:scale(3);opacity:0}}}}
-  .blink{{animation:bl 1s steps(1) infinite}}
-  @keyframes bl{{50%{{opacity:0}}}}
   @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 </style>
 <defs>
@@ -683,45 +706,47 @@ def render_galaxy_header() -> str:
     <stop offset="0" stop-color="#03060d"/><stop offset=".55" stop-color="{BG}"/><stop offset="1" stop-color="#0b0a1f"/>
   </linearGradient>
   <filter id="nebula" x="0" y="0" width="100%" height="100%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.007 0.012" numOctaves="4" seed="8" result="n"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves="4" seed="8" result="n"/>
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.22  0 0 0 0 0.55  0 0 0 0 0.95  0 0 0 1.6 -0.62"/>
   </filter>
   <filter id="nebula2" x="0" y="0" width="100%" height="100%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.009 0.006" numOctaves="4" seed="21" result="n"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.005" numOctaves="4" seed="21" result="n"/>
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.3  0 0 0 0 0.95  0 0 0 1.5 -0.6"/>
   </filter>
-  <radialGradient id="nmask1" cx=".72" cy=".45" r=".5"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
-  <radialGradient id="nmask2" cx=".25" cy=".7" r=".45"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <radialGradient id="nmask1" cx=".74" cy=".45" r=".5"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <radialGradient id="nmask2" cx=".22" cy=".75" r=".45"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
   <mask id="m1"><rect width="{W}" height="{H}" fill="url(#nmask1)"/></mask>
   <mask id="m2"><rect width="{W}" height="{H}" fill="url(#nmask2)"/></mask>
   <radialGradient id="coreg"><stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#fff4d6"/><stop offset=".45" stop-color="#FBBF24" stop-opacity=".55"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></radialGradient>
-  <radialGradient id="halo"><stop offset="0" stop-color="{ACCENT_A}" stop-opacity=".28"/><stop offset=".6" stop-color="#7c3aed" stop-opacity=".10"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="{ACCENT_A}" stop-opacity=".30"/><stop offset=".6" stop-color="#7c3aed" stop-opacity=".10"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
   <linearGradient id="nameg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="900" y2="0">
     <stop offset="0" stop-color="{ACCENT_A}"/><stop offset=".3" stop-color="#E0F2FE"/><stop offset=".55" stop-color="{ACCENT_B}"/><stop offset=".8" stop-color="#C4B5FD"/><stop offset="1" stop-color="{ACCENT_A}"/>
     <animateTransform attributeName="gradientTransform" type="translate" values="-450 0;450 0;-450 0" dur="10s" repeatCount="indefinite"/>
   </linearGradient>
   <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="shoot" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
   <linearGradient id="hframe" x1="0" y1="0" x2="1" y2="0">
     <stop offset="0" stop-color="{ACCENT_A}"/><stop offset=".35" stop-color="{ACCENT_B}"/><stop offset=".7" stop-color="#C4B5FD"/><stop offset="1" stop-color="{ACCENT_A}"/>
     <animate attributeName="x1" values="0;1;0" dur="8s" repeatCount="indefinite"/><animate attributeName="x2" values="1;2;1" dur="8s" repeatCount="indefinite"/>
   </linearGradient>
-  <linearGradient id="scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{ACCENT_A}" stop-opacity="0"/><stop offset="1" stop-color="{ACCENT_A}" stop-opacity=".16"/></linearGradient>
+  <linearGradient id="scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{ACCENT_A}" stop-opacity="0"/><stop offset="1" stop-color="{ACCENT_A}" stop-opacity=".14"/></linearGradient>
   <filter id="hglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <filter id="bigglow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
   <filter id="dotglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  <clipPath id="hclip"><rect width="{W}" height="{H}" rx="16"/></clipPath>
-  <clipPath id="namereveal"><rect x="40" y="70" width="0" height="110">
-    <animate attributeName="width" from="0" to="560" dur="1.3s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.65 0 0.35 1"/></rect></clipPath>
-</defs>""")
+  <clipPath id="hclip"><rect width="{W}" height="{H}" rx="18"/></clipPath>
+  <clipPath id="namereveal"><rect x="40" y="96" width="0" height="180">
+    <animate attributeName="width" from="0" to="420" dur="1.3s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.65 0 0.35 1"/></rect></clipPath>""")
+    # one gradient per meteor colour (userSpaceOnUse is unnecessary: the trail rect has real height)
+    for k, col in enumerate(["#ffffff", "#7DFAFF", "#C4B5FD", "#FDE68A"]):
+        a(f'<linearGradient id="shoot{k}" x1="0" x2="1"><stop offset="0" stop-color="{col}" stop-opacity="0"/><stop offset="1" stop-color="{col}"/></linearGradient>')
+    a("</defs>")
 
     # ---------------- background: deep space + noise nebulae ----------------
     a(f'<g clip-path="url(#hclip)"><rect width="{W}" height="{H}" fill="url(#hbg)"/>')
     a(f'<g class="neb1" style="transform-origin:{GX}px {GY}px"><rect width="{W}" height="{H}" filter="url(#nebula)" mask="url(#m1)" opacity=".75"/></g>')
-    a(f'<g class="neb2" style="transform-origin:220px 220px"><rect width="{W}" height="{H}" filter="url(#nebula2)" mask="url(#m2)" opacity=".55"/></g>')
+    a(f'<g class="neb2" style="transform-origin:200px 360px"><rect width="{W}" height="{H}" filter="url(#nebula2)" mask="url(#m2)" opacity=".55"/></g>')
 
     # parallax starfield: 3 layers scrolling left at different speeds, tiled twice for a seamless loop
-    for layer, (n, rmin, rmax, op, dur) in enumerate([(70, .4, .7, .45, 140), (40, .6, 1.0, .7, 90), (16, 1.0, 1.5, .95, 55)]):
+    for layer, (n, rmin, rmax, op, dur) in enumerate([(100, .4, .7, .45, 150), (55, .6, 1.0, .7, 95), (22, 1.0, 1.6, .95, 60)]):
         stars = []
         for _ in range(n):
             x, y = rng.uniform(0, W), rng.uniform(0, H)
@@ -733,20 +758,34 @@ def render_galaxy_header() -> str:
         a(f'<g opacity="{op}"><g>{block}</g><g transform="translate({W},0)">{block}</g>'
           f'<animateTransform attributeName="transform" type="translate" from="0 0" to="-{W} 0" dur="{dur}s" repeatCount="indefinite"/></g>')
 
+    # ---------------- meteor shower: 12 shooting stars on independent loops ----------------
+    for k in range(12):
+        sx, sy = rng.uniform(-40, W - 120), rng.uniform(-30, H * .55)
+        ang = rng.uniform(18, 42)
+        length = rng.uniform(90, 180)
+        travel = rng.uniform(260, 420)
+        fly = rng.uniform(.8, 1.4)                      # seconds the meteor is visible
+        cycle = rng.uniform(6, 15)                      # seconds between appearances
+        start = rng.uniform(0, cycle)
+        f_ = fly / cycle
+        gid = k % 4
+        w_ = rng.choice([1.2, 1.5, 2.0])
+        a(f'<g transform="translate({sx:.0f},{sy:.0f}) rotate({ang:.0f})"><g opacity="0">'
+          f'<rect x="{-length:.0f}" y="{-w_/2}" width="{length:.0f}" height="{w_}" rx="{w_/2}" fill="url(#shoot{gid})"/>'
+          f'<circle r="{w_+.6:.1f}" fill="#fff" filter="url(#hglow)"/>'
+          f'<animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;{f_*.15:.4f};{f_*.7:.4f};{f_:.4f};1" dur="{cycle:.1f}s" begin="{start:.1f}s" repeatCount="indefinite"/>'
+          f'<animateTransform attributeName="transform" type="translate" values="0 0;{travel:.0f} 0;{travel:.0f} 0" keyTimes="0;{f_:.4f};1" dur="{cycle:.1f}s" begin="{start:.1f}s" repeatCount="indefinite"/>'
+          f'</g></g>')
+
     # ---------------- spiral galaxy ----------------
-    a(f'<circle cx="{GX}" cy="{GY}" r="190" fill="url(#halo)"/>')
-    # tilted disc: scale Y so the rotating inner group reads as a 3-D disc seen at an angle
-    a(f'<g transform="translate({GX} {GY}) rotate(-18) scale(1 .42)">')
+    a(f'<circle cx="{GX}" cy="{GY}" r="230" fill="url(#halo)"/>')
+    a(f'<g transform="translate({GX} {GY}) rotate({TILT}) scale(1 {SQ})">')
     a('<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="90s" repeatCount="indefinite"/>')
     arm_cols = [ACCENT_A, "#C4B5FD", ACCENT_B, "#93C5FD", "#F0ABFC"]
-    # soft glowing "ribbon" under each arm so the spiral reads clearly
+    R = 138                                            # galaxy disc radius
     for arm in range(3):
         base = arm * 2 * math.pi / 3
-        pts = []
-        for k in range(60):
-            t = k / 59
-            ang, rad = base + t * 3.0 * math.pi, 12 + t * 150
-            pts.append(f"{rad*math.cos(ang):.1f},{rad*math.sin(ang):.1f}")
+        pts = [f"{(12 + t/59*R)*math.cos(base + t/59*3*math.pi):.1f},{(12 + t/59*R)*math.sin(base + t/59*3*math.pi):.1f}" for t in range(60)]
         a(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{arm_cols[arm]}" stroke-width="16" stroke-linecap="round" opacity=".16" filter="url(#bigglow)"/>')
         a(f'<polyline points="{" ".join(pts)}" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" opacity=".18" filter="url(#hglow)"/>')
     dots = []
@@ -754,124 +793,138 @@ def render_galaxy_header() -> str:
         base = arm * 2 * math.pi / 3
         for k in range(170):
             t = k / 170
-            ang = base + t * 3.0 * math.pi
-            rad = 12 + t * 150
-            jit = 2 + t * 9
+            ang, rad, jit = base + t * 3 * math.pi, 12 + t * R, 2 + t * 8
             x = rad * math.cos(ang) + rng.gauss(0, jit)
             y = rad * math.sin(ang) + rng.gauss(0, jit)
             col = rng.choice(["#fff7e0", "#fde68a", "#ffffff"]) if t < .16 else rng.choice(arm_cols)
             r = max(.45, (1.8 - t * 1.2) * rng.uniform(.55, 1.15))
             op = max(.3, 1 - t * .6) * rng.uniform(.65, 1)
             dots.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.2f}" fill="{col}" opacity="{op:.2f}"/>')
-    for _ in range(120):   # diffuse dust between the arms
-        rad, ang = abs(rng.gauss(0, 60)), rng.uniform(0, 2 * math.pi)
+    for _ in range(120):
+        rad, ang = abs(rng.gauss(0, 50)), rng.uniform(0, 2 * math.pi)
         dots.append(f'<circle cx="{rad*math.cos(ang):.1f}" cy="{rad*math.sin(ang):.1f}" r="{rng.uniform(.3,.7):.2f}" fill="#dbeafe" opacity="{rng.uniform(.12,.4):.2f}"/>')
     a(f'<g filter="url(#dotglow)">{"".join(dots)}</g>')
     a('</g></g>')
-    # bright core (outside the scaled group so it stays round)
-    a(f'<circle class="core" cx="{GX}" cy="{GY}" r="34" fill="url(#coreg)" opacity=".9"/>')
+    a(f'<circle class="core" cx="{GX}" cy="{GY}" r="32" fill="url(#coreg)" opacity=".9"/>')
     a(f'<circle cx="{GX}" cy="{GY}" r="5" fill="#fff" filter="url(#hglow)"/>')
 
-    # orbit rings with satellites (tilted the same way as the disc)
-    sats = [("k8s", ACCENT_A, 205, 16, 0), ("aws", "#FBBF24", 168, 22, 120), ("tf", "#C4B5FD", 232, 28, 240)]
-    for label, col, rx, dur, start in sats:
-        ry = rx * .42
-        path = (f"M{GX + rx*math.cos(math.radians(start)):.1f},{GY + ry*math.sin(math.radians(start)):.1f} ")
-        # build ellipse path starting at 'start' angle, then rotate whole thing -18deg
-        pts = []
-        for s in range(0, 361, 6):
-            th = math.radians(start + s)
-            pts.append((rx * math.cos(th), ry * math.sin(th)))
-        rot = math.radians(-18)
-        P = [(GX + px*math.cos(rot) - py*math.sin(rot), GY + px*math.sin(rot) + py*math.cos(rot)) for px, py in pts]
-        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in P) + " Z"
-        a(f'<path d="{d}" fill="none" stroke="{col}" stroke-opacity=".22" stroke-width="1" stroke-dasharray="3 5"/>')
-        a(f'<g><animateMotion path="{d}" dur="{dur}s" repeatCount="indefinite"/>'
-          f'<circle r="9" fill="{col}" opacity=".18" filter="url(#hglow)"/>'
-          f'<circle r="3.2" fill="{col}" filter="url(#hglow)"/>'
-          f'<text class="mono" x="7" y="-6" font-size="9.5" font-weight="700" fill="{col}">{label}</text></g>')
+    # ---------------- orbit rings: every tool rotating around the galaxy ----------------
+    tools = _orbit_tools(hd)
+    rings = [(152, 50, 1), (205, 66, -1), (256, 84, 1), (305, 104, -1)]   # (rx, seconds per orbit, direction)
+    RSQ = .44                                           # rings slightly rounder than the disc so they separate
+    perim = [math.pi * (3 * (rx + rx*RSQ) - math.sqrt((3*rx + rx*RSQ) * (rx + 3*rx*RSQ))) for rx, *_ in rings]
+    total = sum(perim)
+    counts = [round(len(tools) * p / total) for p in perim]
+    counts[-1] = len(tools) - sum(counts[:-1])          # make the counts add up exactly
+    idx = 0
+    NS = 24                                             # depth samples per orbit
+    for (rx, dur, direction), n in zip(rings, counts):
+        ry = rx * RSQ
+        path = _ellipse_path(GX, GY, rx, ry, TILT, steps=144)
+        # depth along the orbit, sampled by arc length (animateMotion moves at constant speed),
+        # so labels at the back of the ring shrink and fade, labels at the front grow and brighten
+        ths = [2 * math.pi * s / 144 for s in range(145)]
+        xy = [(rx * math.cos(t), ry * math.sin(t)) for t in ths]
+        cum = [0.0]
+        for k in range(144):
+            cum.append(cum[-1] + math.dist(xy[k], xy[k + 1]))
+        L = cum[-1]
+        depth = []
+        k = 0
+        for sidx in range(NS + 1):
+            target = L * sidx / NS
+            while k < 143 and cum[k + 1] < target:
+                k += 1
+            depth.append((math.sin(ths[k]) + 1) / 2)    # 0 = back (top of ring), 1 = front (bottom)
+        if direction < 0:
+            depth = depth[::-1]
+        op_vals = ";".join(f"{.28 + .72*d:.2f}" for d in depth)
+        sc_vals = ";".join(f"{.74 + .36*d:.2f}" for d in depth)
+        kts = ";".join(f"{sidx/NS:.4f}" for sidx in range(NS + 1))
+        a(f'<path d="{path}" fill="none" stroke="{ACCENT_A}" stroke-opacity=".22" stroke-width="1" stroke-dasharray="2 6"/>')
+        motion_dir = ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' if direction < 0 else ""
+        for j in range(n):
+            label, col = tools[idx]; idx += 1
+            lw = len(label) * 5.9 + 16
+            offset = -dur * j / n                       # negative begin = already part-way round the ring
+            timing = f'dur="{dur}s" begin="{offset:.2f}s" repeatCount="indefinite"'
+            a(f'<g class="mono"><animateMotion path="{path}" {timing}{motion_dir}/>'
+              f'<animate attributeName="opacity" values="{op_vals}" keyTimes="{kts}" {timing}/>'
+              f'<g><animateTransform attributeName="transform" type="scale" values="{sc_vals}" keyTimes="{kts}" {timing}/>'
+              f'<rect x="{-lw/2:.1f}" y="-9" width="{lw:.1f}" height="18" rx="9" fill="{_mix(col, BG, .18)}" fill-opacity=".92" stroke="{_mix(col, BG, .65)}" stroke-width=".9"/>'
+              f'<circle cx="{-lw/2+8:.1f}" cy="0" r="2.2" fill="{col}" filter="url(#hglow)"/>'
+              f'<text x="{-lw/2+13:.1f}" y="3.4" font-size="9.5" fill="#e2e8f0">{html.escape(label)}</text></g></g>')
 
-    # shooting stars
-    for i, (sx, sy, beg) in enumerate([(120, 30, 2.0), (420, 10, 5.5), (300, 60, 9.0), (650, 20, 12.5)]):
-        a(f'<g opacity="0" transform="translate({sx},{sy}) rotate(28)">'
-          f'<rect x="-90" y="-0.75" width="90" height="1.5" rx=".75" fill="url(#shoot)"/><circle r="1.6" fill="#fff" filter="url(#hglow)"/>'
-          f'<animate attributeName="opacity" values="0;1;0" keyTimes="0;.15;1" dur="1.1s" begin="{beg}s;{beg+14}s;{beg+28}s;{beg+42}s"/>'
-          f'<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;260 0" dur="1.1s" begin="{beg}s;{beg+14}s;{beg+28}s;{beg+42}s"/></g>')
-
-    # radar-style scan line sweeping down
-    a(f'<rect x="0" y="-60" width="{W}" height="60" fill="url(#scan)"><animate attributeName="y" values="-60;{H}" dur="3.2s" begin="0.2s;hscan.end+7s" id="hscan"/></rect>')
-
-    # left-side readability vignette behind the text
-    a(f'<rect width="{W}" height="{H}" fill="url(#hbg)" opacity=".0"/>')
+    # radar-style scan line
+    a(f'<rect x="0" y="-70" width="{W}" height="70" fill="url(#scan)"><animate id="hscan" attributeName="y" values="-70;{H}" dur="3.6s" begin="0.2s;hscan.end+7s"/></rect>')
     a('</g>')
 
     # ---------------- frame ----------------
     per = 2 * (W - 2 + H - 2)
-    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="none" stroke="{BORDER}"/>')
-    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="none" stroke="url(#hframe)" stroke-width="1.8" stroke-dasharray="220 {per-220}" filter="url(#hglow)"><animate attributeName="stroke-dashoffset" from="0" to="-{per}" dur="12s" repeatCount="indefinite"/></rect>')
-    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="none" stroke="url(#hframe)" stroke-width="1.6" stroke-dasharray="110 {per-110}" stroke-dashoffset="-{per//2}" opacity=".55"><animate attributeName="stroke-dashoffset" from="-{per//2}" to="-{per + per//2}" dur="12s" repeatCount="indefinite"/></rect>')
-    # HUD corner brackets
+    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="18" fill="none" stroke="{BORDER}"/>')
+    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="18" fill="none" stroke="url(#hframe)" stroke-width="1.8" stroke-dasharray="240 {per-240}" filter="url(#hglow)"><animate attributeName="stroke-dashoffset" from="0" to="-{per}" dur="12s" repeatCount="indefinite"/></rect>')
+    a(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="18" fill="none" stroke="url(#hframe)" stroke-width="1.6" stroke-dasharray="120 {per-120}" stroke-dashoffset="-{per//2}" opacity=".55"><animate attributeName="stroke-dashoffset" from="-{per//2}" to="-{per + per//2}" dur="12s" repeatCount="indefinite"/></rect>')
     for cx_, cy_, sx_, sy_ in [(16, 16, 1, 1), (W-16, 16, -1, 1), (16, H-16, 1, -1), (W-16, H-16, -1, -1)]:
-        a(f'<path d="M{cx_},{cy_+14*sy_} V{cy_} H{cx_+14*sx_}" fill="none" stroke="{ACCENT_A}" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>')
+        a(f'<path d="M{cx_},{cy_+16*sy_} V{cy_} H{cx_+16*sx_}" fill="none" stroke="{ACCENT_A}" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>')
 
-    # ---------------- text ----------------
-    name = html.escape(hd["name"])
-    # prompt line
+    # ---------------- text column ----------------
+    parts = hd["name"].split(" ", 1)
+    line1 = html.escape(parts[0]); line2 = html.escape(parts[1]) if len(parts) > 1 else ""
     a(f'<g class="mono" opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".4s" begin="0.1s" fill="freeze"/>'
-      f'<text x="56" y="78" font-size="14"><tspan fill="{ACCENT_B}" font-weight="700">❯ </tspan><tspan fill="#64748b">{html.escape(hd["prompt"])}</tspan></text></g>')
+      f'<text x="58" y="96" font-size="15"><tspan fill="{ACCENT_B}" font-weight="700">❯ </tspan><tspan fill="#64748b">{html.escape(hd["prompt"])}</tspan></text></g>')
 
-    # name: glow layer + gradient fill + clip reveal + shine sweep + periodic RGB-split glitch
     a('<g clip-path="url(#namereveal)">')
-    a(f'<text class="disp" x="54" y="140" font-size="60" font-weight="800" letter-spacing="-1.5" fill="{ACCENT_A}" opacity=".45" filter="url(#bigglow)">{name}</text>')
-    for dx, col in [(-3, "#22d3ee"), (3, "#f472b6")]:
-        a(f'<text class="disp" x="{54+dx}" y="140" font-size="60" font-weight="800" letter-spacing="-1.5" fill="{col}" opacity="0" style="mix-blend-mode:screen">{name}'
-          f'<animate attributeName="opacity" values="0;.85;0;.6;0" keyTimes="0;.2;.45;.6;1" dur=".45s" begin="1.6s;6.6s;11.6s;16.6s;21.6s;26.6s"/></text>')
-    a(f'<text class="disp" x="54" y="140" font-size="60" font-weight="800" letter-spacing="-1.5" fill="url(#nameg)">{name}</text>')
-    a(f'<rect x="-120" y="84" width="90" height="70" fill="url(#shine)" opacity=".35" transform="skewX(-20)">'
-      f'<animate attributeName="x" values="-120;700" dur="1.4s" begin="1.9s;shn.end+5s" id="shn"/></rect>')
+    for ty, txt in ((170, line1), (250, line2)):
+        if not txt:
+            continue
+        a(f'<text class="disp" x="54" y="{ty}" font-size="74" font-weight="800" letter-spacing="-2" fill="{ACCENT_A}" opacity=".45" filter="url(#bigglow)">{txt}</text>')
+        for dx, col in [(-3, "#22d3ee"), (3, "#f472b6")]:
+            a(f'<text class="disp" x="{54+dx}" y="{ty}" font-size="74" font-weight="800" letter-spacing="-2" fill="{col}" opacity="0" style="mix-blend-mode:screen">{txt}'
+              f'<animate attributeName="opacity" values="0;.85;0;.6;0" keyTimes="0;.2;.45;.6;1" dur=".45s" begin="1.6s;6.6s;11.6s;16.6s;21.6s;26.6s"/></text>')
+        a(f'<text class="disp" x="54" y="{ty}" font-size="74" font-weight="800" letter-spacing="-2" fill="url(#nameg)">{txt}</text>')
+    a(f'<rect x="-140" y="110" width="110" height="160" fill="url(#shine)" opacity=".3" transform="skewX(-20)">'
+      f'<animate id="shn" attributeName="x" values="-140;560" dur="1.5s" begin="1.9s;shn.end+5s"/></rect>')
     a('</g>')
-    # reveal edge spark following the clip
-    a(f'<rect x="40" y="84" width="2" height="70" fill="{ACCENT_A}" filter="url(#hglow)" opacity="0">'
-      f'<animate attributeName="x" from="40" to="600" dur="1.3s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.65 0 0.35 1"/>'
+    a(f'<rect x="40" y="110" width="2" height="160" fill="{ACCENT_A}" filter="url(#hglow)" opacity="0">'
+      f'<animate attributeName="x" from="40" to="460" dur="1.3s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.65 0 0.35 1"/>'
       f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="1.3s" begin="0.5s" fill="freeze"/></rect>')
-
-    # underline that draws itself (no filter: a 0-height bbox would clip a filter to nothing)
-    a(f'<line x1="56" y1="158" x2="56" y2="158" stroke="{ACCENT_A}" stroke-width="2" stroke-linecap="round">'
-      f'<animate attributeName="x2" from="56" to="236" dur=".9s" begin="1.7s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/></line>')
+    # underline (no filter: a 0-height bbox would clip a filter to nothing)
+    a(f'<line x1="58" y1="276" x2="58" y2="276" stroke="{ACCENT_A}" stroke-width="2.5" stroke-linecap="round">'
+      f'<animate attributeName="x2" from="58" to="258" dur=".9s" begin="1.7s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/></line>')
 
     # rotating typewriter roles
     roles = hd["roles"]
-    FS, CW_ = 17, 17 * .6
+    FS, CW_ = 16, 16 * .6
     cycle = 3.6 * len(roles)
     for i, role in enumerate(roles):
         tw = len(role) * CW_ + 4
         beg = 2.0 + i * 3.6
         kt = f"0;{1.0/cycle:.4f};{3.0/cycle:.4f};{3.5/cycle:.4f};1"
-        a(f'<clipPath id="role{i}"><rect x="56" y="176" height="26" width="0">'
+        a(f'<clipPath id="role{i}"><rect x="58" y="292" height="26" width="0">'
           f'<animate attributeName="width" values="0;{tw:.0f};{tw:.0f};0;0" keyTimes="{kt}" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/></rect></clipPath>')
-        a(f'<text class="mono" x="56" y="195" font-size="{FS}" fill="#e2e8f0" clip-path="url(#role{i})">{html.escape(role)}</text>')
-        a(f'<rect x="56" y="180" width="9" height="19" fill="{ACCENT_A}" opacity="0">'
-          f'<animate attributeName="x" values="56;{56+tw:.0f};{56+tw:.0f};56;56" keyTimes="{kt}" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/>'
+        a(f'<text class="mono" x="58" y="311" font-size="{FS}" fill="#e2e8f0" clip-path="url(#role{i})">{html.escape(role)}</text>')
+        a(f'<rect x="58" y="296" width="9" height="19" fill="{ACCENT_A}" opacity="0">'
+          f'<animate attributeName="x" values="58;{58+tw:.0f};{58+tw:.0f};58;58" keyTimes="{kt}" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/>'
           f'<animate attributeName="opacity" values="1;1;1;1;0" keyTimes="0;{1.0/cycle:.4f};{3.0/cycle:.4f};{3.5/cycle:.4f};{3.55/cycle:.4f}" calcMode="discrete" dur="{cycle}s" begin="{beg}s" repeatCount="indefinite"/></rect>')
 
-    # credential chips
-    cx_ = 56
+    # credential chips (bottom row, full width)
+    cx_ = 58
     for i, chip in enumerate(hd["chips"]):
-        w = len(chip) * 6.9 + 34
+        w = len(chip) * 7.2 + 38
         d = 2.2 + i * .15
         col = [ACCENT_A, "#C4B5FD", ACCENT_B, "#FBBF24"][i % 4]
         a(f'<g class="mono" opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".4s" begin="{d:.2f}s" fill="freeze"/>'
           f'<animateTransform attributeName="transform" type="translate" from="0 10" to="0 0" dur=".5s" begin="{d:.2f}s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/>'
-          f'<rect x="{cx_}" y="226" width="{w:.0f}" height="26" rx="13" fill="{_mix(col, BG, .14)}" stroke="{_mix(col, BG, .5)}">'
+          f'<rect x="{cx_}" y="388" width="{w:.0f}" height="30" rx="15" fill="{_mix(col, BG, .16)}" stroke="{_mix(col, BG, .5)}">'
           f'<animate attributeName="stroke" values="{_mix(col, BG, .5)};{col};{_mix(col, BG, .5)}" dur="4s" begin="{d+1+i*.6:.2f}s" repeatCount="indefinite"/></rect>'
-          f'<path d="M{cx_+12},{239} l3,3 l6,-7" fill="none" stroke="{col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
-          f'<text x="{cx_+26}" y="243" font-size="11" fill="{col}">{html.escape(chip)}</text></g>')
-        cx_ += w + 8
+          f'<path d="M{cx_+13},403 l3.5,3.5 l7,-8" fill="none" stroke="{col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+          f'<text x="{cx_+29}" y="407.5" font-size="12" fill="{col}">{html.escape(chip)}</text></g>')
+        cx_ += w + 10
 
     # status bar
     a(f'<g class="mono" opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".6s" begin="2.8s" fill="freeze"/>'
-      f'<circle class="pulse" cx="62" cy="281" r="3.2" fill="{ACCENT_B}"/><circle cx="62" cy="281" r="3.2" fill="{ACCENT_B}" filter="url(#hglow)"/>'
-      f'<text x="74" y="285" font-size="11" fill="#64748b"><tspan fill="{ACCENT_B}">online</tspan>  ·  IST (UTC+5:30)  ·  Faridabad, India</text></g>')
+      f'<circle class="pulse" cx="64" cy="449" r="3.4" fill="{ACCENT_B}"/><circle cx="64" cy="449" r="3.4" fill="{ACCENT_B}" filter="url(#hglow)"/>'
+      f'<text x="77" y="453" font-size="12" fill="#64748b"><tspan fill="{ACCENT_B}">online</tspan>  ·  IST (UTC+5:30)  ·  Faridabad, India  ·  {len(tools)} tools in orbit</text></g>')
 
     a("</svg>")
     return "\n".join(o)
